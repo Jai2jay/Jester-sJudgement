@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import type { CardData } from '../types/game';
+import type { CardData, Suit } from '../types/game';
+import { isCorrectCardForTarget } from '../utils/deck';
 import { Card } from './Card';
 
 interface BoardProps {
   deck: CardData[];
+  selectedSuit: Suit;
+  targetIndex: number;
   revealedIds: Set<string>;
   wrongCardId: string | null;
   justMatchedId: string | null;
+  adminWrongNudgeId: string | null;
+  adminMode: boolean;
   isLocked: boolean;
   onCardClick: (card: CardData) => void;
 }
@@ -30,9 +35,13 @@ function getViewportMetrics(): {
 
 export const Board: React.FC<BoardProps> = ({
   deck,
+  selectedSuit,
+  targetIndex,
   revealedIds,
   wrongCardId,
   justMatchedId,
+  adminWrongNudgeId,
+  adminMode,
   isLocked,
   onCardClick,
 }) => {
@@ -57,6 +66,10 @@ export const Board: React.FC<BoardProps> = ({
           const isRevealed = revealedIds.has(card.id);
           const isWrong = wrongCardId === card.id;
           const isJustMatched = justMatchedId === card.id;
+          const isAdminTarget =
+            adminMode &&
+            !isRevealed &&
+            isCorrectCardForTarget(card, selectedSuit, targetIndex);
           const position = viewport.isPortrait
             ? card.scatter.portrait
             : card.scatter.landscape;
@@ -73,6 +86,9 @@ export const Board: React.FC<BoardProps> = ({
               isWrong={isWrong}
               isJustMatched={isJustMatched}
               isLocked={isLocked}
+              adminMode={adminMode}
+              isAdminTarget={isAdminTarget}
+              isAdminWrongNudge={adminWrongNudgeId === card.id}
               onSelect={onCardClick}
             />
           );

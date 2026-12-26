@@ -3,6 +3,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { CardData, JokerVariant, Rank, ScatterPoint, Suit } from '../types/game';
 import { SUIT_META } from '../utils/deck';
 import cardBackImg from '../assets/card-back.jpg';
+import jokerBatmanImg from '../assets/joker-batman.jpg';
+import jokerHarleyImg from '../assets/joker-harley.jpg';
 
 interface CardProps {
   card: CardData;
@@ -14,6 +16,9 @@ interface CardProps {
   isWrong: boolean;
   isJustMatched: boolean;
   isLocked: boolean;
+  adminMode: boolean;
+  isAdminTarget: boolean;
+  isAdminWrongNudge: boolean;
   onSelect: (card: CardData) => void;
 }
 
@@ -96,104 +101,35 @@ const FaceCardEmblem: React.FC<{
 );
 
 const JokerFaceArt: React.FC<{ variant: JokerVariant }> = ({ variant }) => {
-  const isGreenPurple = variant === 'green-purple';
-  const primary = isGreenPurple ? '#39ff14' : '#dc143c';
-  const secondary = isGreenPurple ? '#5b2a86' : '#1e90ff';
-  const hatAccent = isGreenPurple ? '#7CFC00' : '#00bfff';
-  const bgGradient = isGreenPurple
-    ? 'from-[#f4ffe8] via-[#f8f3ff] to-[#e9d8fd]'
-    : 'from-[#fff2f4] via-[#f4f9ff] to-[#dbeafe]';
+  const isBatmanJoker = variant === 'green-purple';
+  const imgSrc = isBatmanJoker ? jokerBatmanImg : jokerHarleyImg;
+  const imgAlt = isBatmanJoker ? 'Batman and Joker card' : 'Harley Quinn Joker card';
 
   return (
     <div
-      className={`relative flex h-full w-full flex-col items-center justify-between overflow-hidden rounded-[9px] border-2 border-[#07040d] bg-gradient-to-br ${bgGradient} p-1`}
+      className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[9px] border-2 border-[#07040d] bg-white"
       style={{
-        boxShadow: isGreenPurple
-          ? 'inset 0 0 12px rgba(57,255,20,0.4), 0 0 14px rgba(168,85,247,0.5)'
-          : 'inset 0 0 12px rgba(220,20,60,0.35), 0 0 14px rgba(30,144,255,0.5)',
+        boxShadow: isBatmanJoker
+          ? 'inset 0 0 8px rgba(57,255,20,0.3), 0 0 14px rgba(168,85,247,0.55)'
+          : 'inset 0 0 8px rgba(220,20,60,0.28), 0 0 14px rgba(30,144,255,0.55)',
       }}
     >
-      <div className="flex w-full items-center justify-between px-0.5">
-        <span
-          className="font-comic leading-none tracking-wider"
-          style={{
-            color: secondary,
-            fontSize: 'clamp(0.48rem, 0.85vw, 0.7rem)',
-            textShadow: `1px 1px 0 ${primary}`,
-          }}
-        >
-          JOKER
-        </span>
-        <span
-          className="leading-none"
-          style={{ color: primary, fontSize: 'clamp(0.48rem, 0.85vw, 0.68rem)' }}
-        >
-          ★
-        </span>
-      </div>
-
-      <svg
-        viewBox="0 0 80 84"
-        className="h-[66%] w-[86%] drop-shadow-[1px_2px_0_rgba(7,4,13,0.45)]"
-        aria-hidden="true"
+      <img
+        src={imgSrc}
+        alt={imgAlt}
+        draggable={false}
+        className="pointer-events-none h-full w-full object-contain select-none"
+      />
+      <span
+        className={`pointer-events-none absolute top-1 rounded border border-[#07040d] px-1 py-[1px] font-comic leading-none tracking-wider shadow-[1px_1px_0_#07040d] ${
+          isBatmanJoker
+            ? 'right-1 bg-[#5b2a86]/90 text-[#39ff14]'
+            : 'left-1 bg-[#dc143c]/90 text-white'
+        }`}
+        style={{ fontSize: 'clamp(0.42rem, 0.72vw, 0.62rem)' }}
       >
-        <path
-          d="M16 30 C14 14, 26 8, 40 20 C54 8, 66 14, 64 30 Z"
-          fill="#5b2a86"
-          stroke="#07040d"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-        />
-        <circle cx="15" cy="25" r="4" fill={hatAccent} stroke="#07040d" strokeWidth="1.8" />
-        <circle cx="65" cy="25" r="4" fill={hatAccent} stroke="#07040d" strokeWidth="1.8" />
-        <path
-          d="M14 34 L9 26 L20 29 L24 22 L32 28 L40 20 L48 28 L56 22 L60 29 L71 26 L66 34 Z"
-          fill="#39ff14"
-          stroke="#07040d"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M21 31 C21 26, 59 26, 59 31 L57 57 C55 71, 47 77, 40 77 C33 77, 25 71, 23 57 Z"
-          fill="#fcfaf5"
-          stroke="#07040d"
-          strokeWidth="2.5"
-        />
-        <polygon points="30,38 35,44 30,50 25,44" fill={secondary} stroke="#07040d" strokeWidth="1.3" />
-        <polygon points="50,38 55,44 50,50 45,44" fill={secondary} stroke="#07040d" strokeWidth="1.3" />
-        <circle cx="30" cy="44" r="1.8" fill="#ffffff" />
-        <circle cx="50" cy="44" r="1.8" fill="#ffffff" />
-        <circle cx="40" cy="51" r="3" fill={primary} stroke="#07040d" strokeWidth="1.5" />
-        <path
-          d="M24 56 C30 71, 50 71, 56 56 C51 61, 45 63, 40 63 C35 63, 29 61, 24 56 Z"
-          fill="#dc143c"
-          stroke="#07040d"
-          strokeWidth="2"
-        />
-        <path
-          d="M28 59 C33 66, 47 66, 52 59 C47 62, 33 62, 28 59 Z"
-          fill="#fffef7"
-        />
-      </svg>
-
-      <div className="flex w-full rotate-180 items-center justify-between px-0.5">
-        <span
-          className="font-comic leading-none tracking-wider"
-          style={{
-            color: secondary,
-            fontSize: 'clamp(0.48rem, 0.85vw, 0.7rem)',
-            textShadow: `1px 1px 0 ${primary}`,
-          }}
-        >
-          JOKER
-        </span>
-        <span
-          className="leading-none"
-          style={{ color: primary, fontSize: 'clamp(0.48rem, 0.85vw, 0.68rem)' }}
-        >
-          ★
-        </span>
-      </div>
+        JOKER ★
+      </span>
     </div>
   );
 };
@@ -277,6 +213,9 @@ export const Card: React.FC<CardProps> = React.memo(
     isWrong,
     isJustMatched,
     isLocked,
+    adminMode,
+    isAdminTarget,
+    isAdminWrongNudge,
     onSelect,
   }) => {
     const shouldReduceMotion = useReducedMotion();
@@ -286,14 +225,16 @@ export const Card: React.FC<CardProps> = React.memo(
       ? `${card.label}, revealed, card ${index + 1} of ${totalCards}`
       : `Face-down card ${index + 1} of ${totalCards}`;
 
-    // Bring revealed cards and wrong card to the front for clear visibility
+    // Bring revealed cards, wrong card, and admin target to the front for clear visibility
     const baseZ = isWrong
       ? 120
       : isJustMatched
         ? 105
-        : isRevealed
-          ? 70 + (card.scatter.z % 25)
-          : card.scatter.z;
+        : adminMode && !isRevealed && isAdminTarget
+          ? 96
+          : isRevealed
+            ? 70 + (card.scatter.z % 25)
+            : card.scatter.z;
 
     // Deal-in offset from center of play area to final scattered position
     const startDx = ((50 - position.x) / 100) * playAreaSize.width;
@@ -349,7 +290,11 @@ export const Card: React.FC<CardProps> = React.memo(
                 : 'cursor-default'
             }`}
           >
-            <div className={`h-full w-full ${isWrong ? 'animate-wrong-shake' : ''}`}>
+            <div
+              className={`h-full w-full ${isWrong ? 'animate-wrong-shake' : ''} ${
+                isAdminWrongNudge ? 'animate-subtle-shake' : ''
+              }`}
+            >
               <div
                 className={`card-inner rounded-[9px] ${isRevealed ? 'is-flipped' : ''} ${
                   canClick
@@ -359,11 +304,29 @@ export const Card: React.FC<CardProps> = React.memo(
                   isWrong
                     ? 'ring-2 ring-[#dc143c] shadow-[0_0_26px_rgba(220,20,60,0.95)]'
                     : ''
-                } ${isJustMatched ? 'animate-correct-pulse ring-2 ring-[#39ff14]' : ''}`}
+                } ${isJustMatched ? 'animate-correct-pulse ring-2 ring-[#39ff14]' : ''} ${
+                  adminMode && !isRevealed && isAdminTarget
+                    ? 'animate-admin-target ring-2 ring-[#f5d76e]'
+                    : ''
+                }`}
               >
-                {/* Card Back (face-down) */}
+                {/* Card Back (face-down) + optional Admin X-ray ghost */}
                 <div className="card-face">
                   <CardBackArt />
+                  {adminMode && !isRevealed && (
+                    <div
+                      aria-hidden="true"
+                      className={`card-xray-overlay pointer-events-none absolute inset-0 overflow-hidden rounded-[9px] opacity-55 saturate-75 ${
+                        shouldReduceMotion ? '' : 'blur-[0.4px]'
+                      }`}
+                    >
+                      {card.kind === 'joker' ? (
+                        <JokerFaceArt variant={card.jokerVariant ?? 'green-purple'} />
+                      ) : (
+                        <StandardFaceArt suit={card.suit!} rank={card.rank!} />
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Card Front (face-up) */}

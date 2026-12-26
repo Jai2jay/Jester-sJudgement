@@ -10,24 +10,30 @@ import {
 interface HUDProps {
   selectedSuit: Suit;
   targetIndex: number;
-  attempts: number;
+  mistakes: number;
   elapsedMs: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  adminMode: boolean;
+  isAutoCompleting: boolean;
+  onAutoComplete: () => void;
   onNewGame: () => void;
 }
 
 export const HUD: React.FC<HUDProps> = ({
   selectedSuit,
   targetIndex,
-  attempts,
+  mistakes,
   elapsedMs,
   soundEnabled,
   onToggleSound,
   isFullscreen,
   onToggleFullscreen,
+  adminMode,
+  isAutoCompleting,
+  onAutoComplete,
   onNewGame,
 }) => {
   const suitMeta = SUIT_META[selectedSuit];
@@ -40,8 +46,8 @@ export const HUD: React.FC<HUDProps> = ({
       className="relative z-[155] w-full border-b-2 border-[#39ff14]/35 bg-[#0c0617]/88 px-3 py-2 backdrop-blur-md md:px-5"
     >
       <div className="flex w-full flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
-        {/* Brand + Target Suit */}
-        <div className="flex items-center gap-2.5">
+        {/* Brand + Target Suit + Admin badge */}
+        <div className="flex items-center gap-2">
           <span className="font-comic hidden text-xl tracking-wider text-[#39ff14] drop-shadow-[2px_2px_0_#07040d] lg:inline">
             JOKER&apos;S WILD
           </span>
@@ -53,6 +59,11 @@ export const HUD: React.FC<HUDProps> = ({
             </span>
             <span>{suitMeta.name}</span>
           </div>
+          {adminMode && (
+            <span className="rounded-md border-2 border-[#07040d] bg-[#39ff14] px-2 py-0.5 font-comic text-xs tracking-wider text-[#07040d] shadow-[2px_2px_0_#07040d]">
+              ADMIN
+            </span>
+          )}
         </div>
 
         {/* Next Card Needed + 14-pip progress */}
@@ -112,15 +123,26 @@ export const HUD: React.FC<HUDProps> = ({
           </div>
         </div>
 
-        {/* Attempts + Live Timer + Controls */}
-        <div className="flex items-center gap-2 md:gap-3">
+        {/* Mistakes + Live Timer + Controls */}
+        <div className="flex items-center gap-2 md:gap-2.5">
+          {adminMode && (
+            <button
+              type="button"
+              onClick={onAutoComplete}
+              disabled={isAutoCompleting}
+              className="joker-btn rounded-full bg-[#39ff14] px-3 py-1 font-comic text-xs tracking-wider text-[#07040d] hover:bg-[#7CFC00] disabled:opacity-60 sm:text-sm"
+            >
+              {isAutoCompleting ? 'DEALING...' : 'AUTO-COMPLETE'}
+            </button>
+          )}
+
           <div className="flex items-center gap-3 rounded-lg border border-white/15 bg-black/45 px-2.5 py-1">
             <div className="flex flex-col items-center leading-tight">
               <span className="text-[10px] tracking-wider text-zinc-400 uppercase">
-                Attempts
+                Mistakes
               </span>
-              <span className="font-hud text-sm font-bold text-[#f5d76e] md:text-base">
-                {attempts}
+              <span className="font-hud text-sm font-bold text-[#ff8fa3] md:text-base">
+                {mistakes}
               </span>
             </div>
             <div className="h-5 w-px bg-white/15" />

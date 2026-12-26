@@ -129,9 +129,9 @@ export const SmokeBackground: React.FC<SmokeBackgroundProps> = ({ pulse }) => {
             }}
           />
         )}
-        {pulse === 'win' && (
+        {(pulse === 'win' || pulse === 'admin') && (
           <motion.div
-            key="win-pulse"
+            key={pulse}
             initial={{ opacity: 0 }}
             animate={{ opacity: [0, 0.55, 0.25] }}
             exit={{ opacity: 0 }}

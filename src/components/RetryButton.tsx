@@ -32,7 +32,7 @@ export const RetryButton: React.FC<RetryButtonProps> = ({
               autoFocus
               className="joker-btn rounded-full bg-[#39ff14] px-5 py-1.5 font-comic text-lg tracking-wider text-[#07040d] hover:bg-[#7CFC00] sm:text-xl"
             >
-              RETRY (KEEP POSITIONS)
+              RETRY
             </button>
           </div>
         </motion.div>

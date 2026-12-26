@@ -282,7 +282,7 @@ export function createDeck(): CardData[] {
     id: 'joker-green-purple',
     kind: 'joker',
     jokerVariant: 'green-purple',
-    label: 'Chaos Joker (Green & Purple)',
+    label: 'Chaos Joker (Batman & Joker)',
     scatter: scatters[idx++],
   });
 
@@ -290,7 +290,7 @@ export function createDeck(): CardData[] {
     id: 'joker-red-blue',
     kind: 'joker',
     jokerVariant: 'red-blue',
-    label: 'Harlequin Joker (Red & Blue)',
+    label: 'Harlequin Joker (Harley Quinn)',
     scatter: scatters[idx++],
   });
 

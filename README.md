@@ -21,9 +21,9 @@ npm run build
 2. **Find the Sequence**: Uncover **14 cards in strict order**:
    - `Ace → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → Jack → Queen → King` of your chosen suit
    - Followed by **either** of the 2 Jokers.
-3. **Memorize & Retry**: Clicking any card other than the exact next target fails the attempt immediately, briefly reveals the wrong card with a red glitch/shake, locks the board, and pops the Retry button in the center of the screen.
-4. **Fixed Scattered Positions**: All 54 cards are dealt from the center into a jittered-grid scattered layout across the table (with pre-generated landscape 9×6 and portrait 6×9 coordinates, random tilts between ±18°, and overlap relaxation). Clicking **Retry** keeps every card in its exact position, rotation, scale, and z-order, flips all cards face-down, resets the sequence target to Ace, increments the attempt counter, and keeps the timer running continuously.
-5. **Win**: Complete all 14 steps to stop the timer and view your total time and attempts. **Play Again** reshuffles a fresh deck and returns to suit selection.
+3. **Memorize & Retry**: Clicking any card other than the exact next target counts as a mistake, briefly reveals that wrong card with a red glitch/shake, locks the board, and pops the **Retry** button in the center of the screen.
+4. **Partial Reset & Fixed Positions**: All 54 cards are dealt from the center into a jittered-grid scattered layout across the table (with pre-generated landscape 9×6 and portrait 6×9 coordinates, random tilts between ±18°, and overlap relaxation). Clicking **Retry** flips **only** the wrong card back face-down while keeping all correctly uncovered cards face-up and keeping your current sequence target, exact card positions, and running timer intact.
+5. **Win**: Complete all 14 steps to stop the timer and view your total time and mistakes. **Play Again** reshuffles a fresh deck and returns to suit selection.
 
 ## File Structure
 
@@ -37,7 +37,11 @@ npm run build
     ├── App.tsx                       # Game state machine (select-suit -> playing -> failed -> won) & timer
     ├── assets/
     │   ├── card-back.jpg             # Custom Joker card-back emblem artwork
-    │   └── gameplay-music.mp3        # Looping gameplay soundtrack
+    │   ├── gameplay-music.mp3        # Looping gameplay soundtrack
+    │   ├── joker-batman.jpg          # Batman & Joker card face artwork
+    │   ├── joker-harley.jpg          # Harley Quinn Joker card face artwork
+    │   ├── win-gotham-bg.jpg         # Congratulating screen Gotham skyline background
+    │   └── win-smile.jpg             # Congratulating screen abstract artwork
     ├── types/
     │   └── game.ts                   # Suit, Rank, CardData, GamePhase, and toast types
     ├── utils/

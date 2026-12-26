@@ -44,10 +44,10 @@ export interface CardData {
 
 export type GamePhase = 'select-suit' | 'playing' | 'failed' | 'won';
 
-export type SmokePulse = 'idle' | 'error' | 'win';
+export type SmokePulse = 'idle' | 'error' | 'win' | 'admin';
 
 export interface ComicToast {
   id: number;
   text: string;
-  tone: 'error' | 'retry' | 'win';
+  tone: 'error' | 'retry' | 'win' | 'admin';
 }

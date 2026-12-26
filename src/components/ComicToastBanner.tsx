@@ -12,7 +12,18 @@ export const ComicToastBanner: React.FC<ComicToastBannerProps> = ({ toast }) => 
       ? 'bg-[#dc143c] text-white'
       : toast?.tone === 'win'
         ? 'bg-[#39ff14] text-[#07040d]'
-        : 'bg-[#5b2a86] text-[#f5d76e]';
+        : toast?.tone === 'admin'
+          ? 'bg-gradient-to-r from-[#39ff14] to-[#a855f7] text-[#07040d]'
+          : 'bg-[#5b2a86] text-[#f5d76e]';
+
+  const tailBg =
+    toast?.tone === 'error'
+      ? 'bg-[#dc143c]'
+      : toast?.tone === 'win'
+        ? 'bg-[#39ff14]'
+        : toast?.tone === 'admin'
+          ? 'bg-[#a855f7]'
+          : 'bg-[#5b2a86]';
 
   return (
     <div
@@ -33,13 +44,7 @@ export const ComicToastBanner: React.FC<ComicToastBannerProps> = ({ toast }) => 
             {/* Speech bubble tail */}
             <span
               aria-hidden="true"
-              className={`absolute -bottom-2 right-5 h-3.5 w-3.5 rotate-45 border-b-[3px] border-r-[3px] border-[#07040d] ${
-                toast.tone === 'error'
-                  ? 'bg-[#dc143c]'
-                  : toast.tone === 'win'
-                    ? 'bg-[#39ff14]'
-                    : 'bg-[#5b2a86]'
-              }`}
+              className={`absolute -bottom-2 right-5 h-3.5 w-3.5 rotate-45 border-b-[3px] border-r-[3px] border-[#07040d] ${tailBg}`}
             />
           </motion.div>
         )}

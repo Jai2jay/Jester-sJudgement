@@ -34,6 +34,13 @@ function getCardOrderSnapshot(buttons: HTMLButtonElement[]): string[] {
   });
 }
 
+function getCardCoordinateSnapshot(buttons: HTMLButtonElement[]): string[] {
+  return buttons.map((btn) => {
+    const slot = btn.closest('.scatter-card-slot') as HTMLElement | null;
+    return `${slot?.style.left ?? ''}|${slot?.style.top ?? ''}`;
+  });
+}
+
 function getCardPositionSnapshot(buttons: HTMLButtonElement[]): string[] {
   return buttons.map((btn) => {
     const slot = btn.closest('.scatter-card-slot') as HTMLElement | null;
@@ -65,6 +72,12 @@ function findJokerIndices(buttons: HTMLButtonElement[]): number[] {
   return indices;
 }
 
+function typeWord(word: string, target: Window | Document | Node | Element = window): void {
+  for (const ch of word) {
+    fireEvent.keyDown(target, { key: ch });
+  }
+}
+
 describe("Joker's Wild Memory — Deck, Scatter Geometry & Timer Utilities", () => {
   it('creates a 54-card deck with 52 standard cards and 2 distinct Jokers', () => {
     const deck = createDeck();
@@ -90,7 +103,6 @@ describe("Joker's Wild Memory — Deck, Scatter Geometry & Timer Utilities", () 
     expect(deck).toHaveLength(54);
     expect(new Set(deck.map((c) => c.id)).size).toBe(54);
 
-    // Z-indices must be a complete permutation of 1..54
     const zs = deck.map((c) => c.scatter.z).sort((a, b) => a - b);
     expect(zs[0]).toBe(1);
     expect(zs[53]).toBe(54);
@@ -114,13 +126,11 @@ describe("Joker's Wild Memory — Deck, Scatter Geometry & Timer Utilities", () 
       expect(portrait.y).toBeLessThanOrEqual(PORTRAIT_SCATTER_CONFIG.maxY);
     }
 
-    // Check relaxation: no two cards should overlap significantly (card width ~5.8% / height ~13.8% in landscape)
     let severeOverlaps = 0;
     for (let i = 0; i < deck.length; i++) {
       for (let j = i + 1; j < deck.length; j++) {
         const dx = Math.abs(deck[i].scatter.landscape.x - deck[j].scatter.landscape.x);
         const dy = Math.abs(deck[i].scatter.landscape.y - deck[j].scatter.landscape.y);
-        // If both axes are closer than half a card, center or corner index could be hidden
         if (dx < 3.4 && dy < 7.5) {
           severeOverlaps++;
         }
@@ -130,7 +140,7 @@ describe("Joker's Wild Memory — Deck, Scatter Geometry & Timer Utilities", () 
   });
 });
 
-describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
+describe("Joker's Wild Memory — Partial Reset, Mistakes & Scatter Persistence", () => {
   let fakeNow = 1000;
   let rafCallbacks: FrameRequestCallback[] = [];
 
@@ -144,12 +154,14 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
       rafCallbacks.push(cb);
       return rafCallbacks.length;
     });
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => { });
     vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => { });
   });
 
   afterEach(() => {
+    stopCircusMusic();
+    stopGameplayMusic(true);
     cleanup();
     vi.restoreAllMocks();
   });
@@ -163,63 +175,77 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
     });
   };
 
-  it('(1) keeps identical deck & scatter positions after Retry, (2) never resets timer, and (3) fails on wrong first click', () => {
+  it('keeps Ace, 2, 3 face-up after a wrong pick + Retry, preserves target at 4, increments Mistakes from 0, and keeps timer/positions fixed', () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole('button', { name: /Play with Hearts/i }));
 
-    const buttonsBefore = getGridCardButtons();
-    expect(buttonsBefore).toHaveLength(54);
-    expect(buttonsBefore[0]).toHaveAttribute('aria-label', 'Face-down card 1 of 54');
-    expect(buttonsBefore[16]).toHaveAttribute('aria-label', 'Face-down card 17 of 54');
+    const buttons = getGridCardButtons();
+    expect(buttons).toHaveLength(54);
+    expect(within(screen.getByRole('banner')).getByText('0')).toBeInTheDocument();
 
-    const orderBeforeRetry = getCardOrderSnapshot(buttonsBefore);
-    const posBeforeRetry = getCardPositionSnapshot(buttonsBefore);
+    const orderBeforeRetry = getCardOrderSnapshot(buttons);
+    const coordsBeforeRetry = getCardCoordinateSnapshot(buttons);
 
-    const aceIdx = findCardIndexByRankAndSuit(buttonsBefore, 'A', SUIT_META.hearts.symbol);
-    expect(aceIdx).toBeGreaterThanOrEqual(0);
+    const aceIdx = findCardIndexByRankAndSuit(buttons, 'A', SUIT_META.hearts.symbol);
+    const twoIdx = findCardIndexByRankAndSuit(buttons, '2', SUIT_META.hearts.symbol);
+    const threeIdx = findCardIndexByRankAndSuit(buttons, '3', SUIT_META.hearts.symbol);
+    const fourIdx = findCardIndexByRankAndSuit(buttons, '4', SUIT_META.hearts.symbol);
+    const wrongIdx = findCardIndexByRankAndSuit(buttons, '5', SUIT_META.hearts.symbol);
 
-    const wrongIdx = aceIdx === 0 ? 1 : 0;
-    const anotherIdx = wrongIdx === 1 ? 2 : 1;
+    // Pick Ace, 2, 3 correctly
+    fireEvent.click(buttons[aceIdx]);
+    fireEvent.click(buttons[twoIdx]);
+    fireEvent.click(buttons[threeIdx]);
+    expect(screen.getByText('3/14')).toBeInTheDocument();
+    expect(screen.getByText('4 of Hearts')).toBeInTheDocument();
 
     advanceTime(2400);
     expect(screen.getByText('00:02.4')).toBeInTheDocument();
 
-    // Wrong first click fails immediately
-    fireEvent.click(buttonsBefore[wrongIdx]);
+    // Pick wrong card (5 of Hearts when 4 is needed)
+    fireEvent.click(buttons[wrongIdx]);
 
     expect(screen.getByText('HA HA HA!')).toBeInTheDocument();
-    expect(buttonsBefore[wrongIdx]).toHaveAttribute('aria-pressed', 'true');
-    const retryBtn = screen.getByRole('button', { name: /RETRY \(KEEP POSITIONS\)/i });
+    expect(buttons[wrongIdx]).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('banner')).getByText('1')).toBeInTheDocument();
+
+    const retryBtn = screen.getByRole('button', { name: /^RETRY$/i });
     expect(retryBtn).toBeInTheDocument();
 
-    // Board is locked: clicking another card must be ignored
-    fireEvent.click(buttonsBefore[anotherIdx]);
-    expect(buttonsBefore[anotherIdx]).toHaveAttribute('aria-pressed', 'false');
+    // Board is locked while Retry is showing
+    fireEvent.click(buttons[fourIdx]);
+    expect(buttons[fourIdx]).toHaveAttribute('aria-pressed', 'false');
 
-    // Click Retry
+    // Click Retry -> ONLY the wrong card flips back; Ace, 2, 3 stay face-up; target stays 4 of Hearts
     advanceTime(1100);
     fireEvent.click(retryBtn);
 
     expect(screen.getByText('Try again, my friend...')).toBeInTheDocument();
-    expect(within(screen.getByRole('banner')).getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('Ace of Hearts')).toBeInTheDocument();
+    expect(buttons[aceIdx]).toHaveAttribute('aria-pressed', 'true');
+    expect(buttons[twoIdx]).toHaveAttribute('aria-pressed', 'true');
+    expect(buttons[threeIdx]).toHaveAttribute('aria-pressed', 'true');
+    expect(buttons[wrongIdx]).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('3/14')).toBeInTheDocument();
+    expect(screen.getByText('4 of Hearts')).toBeInTheDocument();
 
-    const buttonsAfterRetry = getGridCardButtons();
-    buttonsAfterRetry.forEach((btn) => {
-      expect(btn).toHaveAttribute('aria-pressed', 'false');
-    });
-
-    // Exact same deck order AND exact same scatter positions/z-index after Retry
-    expect(getCardOrderSnapshot(buttonsAfterRetry)).toEqual(orderBeforeRetry);
-    expect(getCardPositionSnapshot(buttonsAfterRetry)).toEqual(posBeforeRetry);
+    // Deck order and scatter positions unchanged
+    expect(getCardOrderSnapshot(buttons)).toEqual(orderBeforeRetry);
+    expect(getCardCoordinateSnapshot(buttons)).toEqual(coordsBeforeRetry);
 
     // Timer continued without resetting
     advanceTime(500);
     expect(screen.getByText('00:04.0')).toBeInTheDocument();
+
+    // Now pick 4 and then 5 (the previously wrong card) -> works normally
+    fireEvent.click(buttons[fourIdx]);
+    expect(screen.getByText('4/14')).toBeInTheDocument();
+    fireEvent.click(buttons[wrongIdx]);
+    expect(screen.getByText('5/14')).toBeInTheDocument();
+    expect(buttons[wrongIdx]).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('(4) completes with first Joker and (5) Play Again reshuffles and generates a new scatter layout', () => {
+  it('completes with first Joker, shows Total Mistakes, and Play Again reshuffles and regenerates scatter', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Play with Spades/i }));
 
@@ -230,7 +256,6 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
     for (let i = 0; i < TARGET_RANKS.length; i++) {
       const rank = TARGET_RANKS[i];
       const idx = findCardIndexByRankAndSuit(buttons, rank, SUIT_META.spades.symbol);
-      expect(idx).toBeGreaterThanOrEqual(0);
       fireEvent.click(buttons[idx]);
       expect(screen.getByText(`${i + 1}/14`)).toBeInTheDocument();
     }
@@ -241,11 +266,17 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
     advanceTime(5200);
     fireEvent.click(buttons[jokerIndices[0]]);
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.querySelector('img[src*="win-gotham-bg"]')).not.toBeNull();
+    expect(dialog.querySelectorAll('.burning-confetti-card').length).toBeGreaterThan(0);
     expect(screen.getByText('JOKER OUTSMARTED!')).toBeInTheDocument();
+    expect(screen.getByText(/SELECTED FOR THE NEXT ROUND/i)).toBeInTheDocument();
+    expect(screen.getByAltText('Joker Smile comic abstract')).toBeInTheDocument();
+    expect(screen.getByText('Total Mistakes')).toBeInTheDocument();
+    expect(screen.queryByText('ADMIN RUN')).not.toBeInTheDocument();
     expect(screen.getAllByText('00:05.2')).toHaveLength(2);
 
-    // Play Again returns to suit selection and generates a fresh shuffle & scatter layout
     fireEvent.click(screen.getByRole('button', { name: /PLAY AGAIN/i }));
     fireEvent.click(screen.getByRole('button', { name: /Play with Diamonds/i }));
 
@@ -254,7 +285,7 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
     expect(getCardPositionSnapshot(nextButtons)).not.toEqual(initialPos);
   });
 
-  it('(4b) completes the game with the second Joker and swaps to portrait layout on orientation resize', () => {
+  it('completes with the second Joker and swaps to portrait layout on orientation resize', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Play with Clubs/i }));
 
@@ -262,7 +293,6 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
     const landscapePos = getCardPositionSnapshot(buttons);
     const orderBeforeResize = getCardOrderSnapshot(buttons);
 
-    // Resize to mobile portrait (390x844) -> swaps to stored portrait scatter without reshuffling
     act(() => {
       window.innerWidth = 390;
       window.innerHeight = 844;
@@ -284,7 +314,111 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
   });
 });
 
-describe("Joker's Wild Memory — Card Back & Music Switching", () => {
+describe("Joker's Wild Memory — Secret Admin Mode & Auto-Complete", () => {
+  beforeEach(() => {
+    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => { });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    stopCircusMusic();
+    stopGameplayMusic(true);
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('does nothing on suit selection, toggles x-ray vision on "hallaja", ignores wrong clicks, auto-completes, and resets on Play Again', () => {
+    vi.useFakeTimers();
+    render(<App />);
+
+    // Typing on suit selection screen does nothing
+    typeWord('hallaja');
+    expect(screen.queryByText(/ADMIN MODE/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Play with Hearts/i }));
+
+    // Typing inside an input is ignored
+    const tempInput = document.createElement('input');
+    document.body.appendChild(tempInput);
+    typeWord('hallaja', tempInput);
+    document.body.removeChild(tempInput);
+    expect(screen.queryByText('ADMIN')).not.toBeInTheDocument();
+
+    // Activate admin mode
+    act(() => {
+      typeWord('HALLAJA');
+    });
+    expect(screen.getByText('ADMIN MODE: THE JOKER SEES ALL!')).toBeInTheDocument();
+    expect(screen.getByText('ADMIN')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AUTO-COMPLETE/i })).toBeInTheDocument();
+
+    // All 54 face-down cards show ghost x-ray overlays
+    const board = getBoardContainer();
+    expect(board.querySelectorAll('.card-xray-overlay')).toHaveLength(54);
+
+    // Next target card has pulsing gold/green outline
+    expect(board.querySelectorAll('.animate-admin-target')).toHaveLength(1);
+
+    // Wrong click in admin mode adds no mistakes and does not reveal the card
+    const buttons = getGridCardButtons();
+    const aceIdx = findCardIndexByRankAndSuit(buttons, 'A', SUIT_META.hearts.symbol);
+    const wrongIdx = aceIdx === 0 ? 1 : 0;
+    fireEvent.click(buttons[wrongIdx]);
+    expect(buttons[wrongIdx]).toHaveAttribute('aria-pressed', 'false');
+    expect(within(screen.getByRole('banner')).getByText('0')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^RETRY$/i })).not.toBeInTheDocument();
+
+    // Toggle off and back on
+    act(() => {
+      typeWord('hallaja');
+    });
+    expect(screen.getByText('Back to the game, kid.')).toBeInTheDocument();
+    expect(board.querySelectorAll('.card-xray-overlay')).toHaveLength(0);
+
+    act(() => {
+      typeWord('hallaja');
+    });
+    expect(board.querySelectorAll('.card-xray-overlay')).toHaveLength(54);
+
+    // Auto-complete flips remaining 14 cards with ~250ms stagger and wins
+    fireEvent.click(screen.getByRole('button', { name: /AUTO-COMPLETE/i }));
+    act(() => {
+      vi.advanceTimersByTime(14 * 250 + 50);
+    });
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.querySelector('img[src*="win-gotham-bg"]')).not.toBeNull();
+    expect(dialog.querySelectorAll('.burning-confetti-card').length).toBeGreaterThan(0);
+    expect(screen.getByText('JOKER OUTSMARTED!')).toBeInTheDocument();
+    expect(screen.getByText('ADMIN RUN')).toBeInTheDocument();
+    expect(screen.getByText('CHEATER!')).toBeInTheDocument();
+
+    // Play Again resets mistakes to 0 and turns admin mode off
+    fireEvent.click(screen.getByRole('button', { name: /PLAY AGAIN/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Play with Spades/i }));
+    expect(screen.queryByText('ADMIN')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('0')).toBeInTheDocument();
+    expect(getBoardContainer().querySelectorAll('.card-xray-overlay')).toHaveLength(0);
+  });
+
+  it('clears the rolling cheat buffer after 2 seconds of inactivity', () => {
+    vi.useFakeTimers();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Play with Hearts/i }));
+
+    act(() => {
+      typeWord('halla');
+      vi.advanceTimersByTime(2100);
+      typeWord('ja');
+    });
+
+    expect(screen.queryByText('ADMIN')).not.toBeInTheDocument();
+  });
+});
+
+describe("Joker's Wild Memory — Card Back, Music Switching & Fullscreen", () => {
   const originalAudioContext = window.AudioContext;
 
   afterEach(() => {
@@ -343,7 +477,7 @@ describe("Joker's Wild Memory — Card Back & Music Switching", () => {
       .mockResolvedValue(undefined);
     const mockPause = vi
       .spyOn(window.HTMLMediaElement.prototype, 'pause')
-      .mockImplementation(() => {});
+      .mockImplementation(() => { });
 
     Object.defineProperty(window, 'AudioContext', {
       writable: true,
@@ -353,12 +487,10 @@ describe("Joker's Wild Memory — Card Back & Music Switching", () => {
 
     render(<App />);
 
-    // Selection screen -> eerie circus music active, gameplay track off
     expect(isCircusMusicPlaying()).toBe(true);
     expect(isGameplayMusicPlaying()).toBe(false);
     expect(createOsc).toHaveBeenCalled();
 
-    // Mute & unmute on SuitSelect
     fireEvent.click(
       screen.getByRole('button', { name: /Mute circus music and sound effects/i }),
     );
@@ -370,19 +502,27 @@ describe("Joker's Wild Memory — Card Back & Music Switching", () => {
     );
     expect(isCircusMusicPlaying()).toBe(true);
 
-    // Start gameplay -> switches to uploaded gameplay track and stops eerie selection music
     fireEvent.click(screen.getByRole('button', { name: /Play with Hearts/i }));
     expect(isCircusMusicPlaying()).toBe(false);
     expect(isGameplayMusicPlaying()).toBe(true);
     expect(mockPlay).toHaveBeenCalled();
 
-    // Card backs render the uploaded card-back image
     const buttons = getGridCardButtons();
     const cardBackImgEl = buttons[0].querySelector('.card-face img') as HTMLImageElement | null;
     expect(cardBackImgEl).not.toBeNull();
     expect(cardBackImgEl?.getAttribute('src')).toBeTruthy();
 
-    // Mute from HUD stops gameplay music
+    // Both Joker card faces render the Batman & Joker and Harley Quinn reference images
+    const jokerIndices = findJokerIndices(buttons);
+    expect(jokerIndices).toHaveLength(2);
+    const jokerImgs = jokerIndices.map((idx) =>
+      buttons[idx].querySelector('.card-face-front img')?.getAttribute('alt'),
+    );
+    expect(jokerImgs.sort()).toEqual([
+      'Batman and Joker card',
+      'Harley Quinn Joker card',
+    ]);
+
     fireEvent.click(
       screen.getByRole('button', { name: /Mute circus music and sound effects/i }),
     );
@@ -418,16 +558,13 @@ describe("Joker's Wild Memory — Card Back & Music Switching", () => {
 
     render(<App />);
 
-    // Selecting a suit triggers fullscreen
     fireEvent.click(screen.getByRole('button', { name: /Play with Spades/i }));
     expect(requestFs).toHaveBeenCalledTimes(1);
 
-    // HUD button reflects active fullscreen and exits on click
     const exitBtn = screen.getByRole('button', { name: /Exit fullscreen/i });
     fireEvent.click(exitBtn);
     expect(exitFs).toHaveBeenCalledTimes(1);
 
-    // Can re-enter fullscreen via HUD toggle
     const enterBtn = screen.getByRole('button', { name: /Enter fullscreen/i });
     fireEvent.click(enterBtn);
     expect(requestFs).toHaveBeenCalledTimes(2);
