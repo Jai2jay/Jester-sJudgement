@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardData, JokerVariant, Rank, ScatterPoint, Suit } from '../types/game';
 import { SUIT_META } from '../utils/deck';
+import cardBackImg from '../assets/card-back.jpg';
 
 interface CardProps {
   card: CardData;
@@ -17,44 +18,26 @@ interface CardProps {
 }
 
 const CardBackArt: React.FC = () => (
-  <div className="harlequin-back relative flex h-full w-full items-center justify-center overflow-hidden rounded-[9px] border-2 border-[#d4af37] shadow-[inset_0_0_10px_rgba(0,0,0,0.65),0_4px_10px_rgba(0,0,0,0.55)]">
+  <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[9px] border-2 border-[#d4af37] bg-black shadow-[inset_0_0_10px_rgba(0,0,0,0.65),0_4px_10px_rgba(0,0,0,0.55)]">
+    <img
+      src={cardBackImg}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className="pointer-events-none h-full w-full scale-115 object-contain select-none"
+    />
+
     {/* Inner gold hairline frame */}
     <div className="pointer-events-none absolute inset-[3px] rounded-[6px] border border-[#f5d76e]/55" />
 
     {/* Subtle diagonal glossy sheen */}
     <div
-      className="pointer-events-none absolute inset-0 opacity-25"
+      className="pointer-events-none absolute inset-0 opacity-20"
       style={{
         background:
           'linear-gradient(125deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.06) 32%, transparent 55%)',
       }}
     />
-
-    {/* Bold Joker grin / laughing-mouth emblem */}
-    <svg
-      viewBox="0 0 80 80"
-      className="h-[58%] w-[58%] drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
-      aria-hidden="true"
-    >
-      <circle cx="40" cy="40" r="32" fill="#1b0b2e" stroke="#d4af37" strokeWidth="2.5" />
-      <path d="M21 29 L33 34 L23 36 Z" fill="#39ff14" />
-      <path d="M59 29 L47 34 L57 36 Z" fill="#39ff14" />
-      <path
-        d="M16 42 C24 62, 56 62, 64 42 C57 48, 48 51, 40 51 C32 51, 23 48, 16 42 Z"
-        fill="#dc143c"
-        stroke="#07040d"
-        strokeWidth="2"
-      />
-      <path
-        d="M23 47 C30 55, 50 55, 57 47 C50 50, 30 50, 23 47 Z"
-        fill="#fdf7e7"
-      />
-      <path
-        d="M30 49 L30 53 M36 50 L36 54 M44 50 L44 54 M50 49 L50 53"
-        stroke="#07040d"
-        strokeWidth="1.2"
-      />
-    </svg>
   </div>
 );
 

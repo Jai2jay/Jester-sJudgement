@@ -16,6 +16,10 @@ import {
   playErrorSting,
   playFlipSound,
   playWinJingle,
+  startCircusMusic,
+  startGameplayMusic,
+  stopCircusMusic,
+  stopGameplayMusic,
 } from './utils/sound';
 import { SmokeBackground } from './components/SmokeBackground';
 import { SuitSelect } from './components/SuitSelect';
@@ -39,9 +43,13 @@ export function App() {
   const [justMatchedId, setJustMatchedId] = useState<string | null>(null);
   const [smokePulse, setSmokePulse] = useState<SmokePulse>('idle');
   const [toast, setToast] = useState<ComicToast | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
+  );
 
   const startTimestampRef = useRef<number | null>(null);
+  const userExitedFullscreenRef = useRef<boolean>(false);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
   const matchTimerRef = useRef<number | null>(null);
@@ -80,16 +88,96 @@ export function App() {
     return () => window.cancelAnimationFrame(rafId);
   }, [phase]);
 
-  // Cleanup timeouts on unmount
+  // Cleanup timeouts and audio on unmount
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
       if (matchTimerRef.current !== null) window.clearTimeout(matchTimerRef.current);
+      stopCircusMusic();
+      stopGameplayMusic(true);
     };
   }, []);
 
+  // Suit selection page -> eerie circus music; Gameplay phases -> uploaded gameplay track.
+  // Unlock playback on first user interaction if browser blocks pre-gesture autoplay.
+  useEffect(() => {
+    if (!soundEnabled) {
+      stopCircusMusic();
+      stopGameplayMusic(false);
+      return;
+    }
+
+    const syncTrack = () => {
+      if (phase === 'select-suit') {
+        stopGameplayMusic(true);
+        startCircusMusic();
+      } else {
+        stopCircusMusic();
+        startGameplayMusic();
+      }
+    };
+
+    syncTrack();
+
+    window.addEventListener('pointerdown', syncTrack, { passive: true });
+    window.addEventListener('keydown', syncTrack, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', syncTrack);
+      window.removeEventListener('keydown', syncTrack);
+    };
+  }, [soundEnabled, phase]);
+
+  // Sync fullscreen state with browser fullscreenchange (e.g. Esc key)
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const enterFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (document.fullscreenElement) return;
+    const root = document.documentElement;
+    if (typeof root.requestFullscreen === 'function') {
+      try {
+        const res = root.requestFullscreen();
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {});
+        }
+      } catch {
+        // Ignore if blocked by browser policy
+      }
+    }
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (document.fullscreenElement) {
+      userExitedFullscreenRef.current = true;
+      if (typeof document.exitFullscreen === 'function') {
+        try {
+          const res = document.exitFullscreen();
+          if (res && typeof res.catch === 'function') {
+            res.catch(() => {});
+          }
+        } catch {
+          // Ignore
+        }
+      }
+    } else {
+      userExitedFullscreenRef.current = false;
+      enterFullscreen();
+    }
+  }, [enterFullscreen]);
+
   const handleSelectSuit = useCallback((suit: Suit) => {
+    if (!userExitedFullscreenRef.current) {
+      enterFullscreen();
+    }
     setGameId((id) => id + 1);
     setDeck(createShuffledDeck());
     setSelectedSuit(suit);
@@ -103,7 +191,7 @@ export function App() {
     startTimestampRef.current = performance.now();
     setElapsedMs(0);
     setPhase('playing');
-  }, []);
+  }, [enterFullscreen]);
 
   const handleCardClick = useCallback(
     (card: CardData) => {
@@ -210,6 +298,8 @@ export function App() {
             onSelectSuit={handleSelectSuit}
             soundEnabled={soundEnabled}
             onToggleSound={() => setSoundEnabled((prev) => !prev)}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={toggleFullscreen}
           />
         )}
 
@@ -222,6 +312,8 @@ export function App() {
               elapsedMs={elapsedMs}
               soundEnabled={soundEnabled}
               onToggleSound={() => setSoundEnabled((prev) => !prev)}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
               onNewGame={handlePlayAgain}
             />
 

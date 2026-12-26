@@ -14,6 +14,8 @@ interface HUDProps {
   elapsedMs: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onNewGame: () => void;
 }
 
@@ -24,6 +26,8 @@ export const HUD: React.FC<HUDProps> = ({
   elapsedMs,
   soundEnabled,
   onToggleSound,
+  isFullscreen,
+  onToggleFullscreen,
   onNewGame,
 }) => {
   const suitMeta = SUIT_META[selectedSuit];
@@ -35,7 +39,7 @@ export const HUD: React.FC<HUDProps> = ({
       aria-label="Game status"
       className="relative z-[155] w-full border-b-2 border-[#39ff14]/35 bg-[#0c0617]/88 px-3 py-2 backdrop-blur-md md:px-5"
     >
-      <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
         {/* Brand + Target Suit */}
         <div className="flex items-center gap-2.5">
           <span className="font-comic hidden text-xl tracking-wider text-[#39ff14] drop-shadow-[2px_2px_0_#07040d] lg:inline">
@@ -136,11 +140,25 @@ export const HUD: React.FC<HUDProps> = ({
           <button
             type="button"
             onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-            title={soundEnabled ? 'Mute SFX' : 'Enable SFX'}
+            aria-label={
+              soundEnabled
+                ? 'Mute circus music and sound effects'
+                : 'Enable circus music and sound effects'
+            }
+            title={soundEnabled ? 'Mute audio' : 'Enable audio'}
             className="joker-btn rounded-lg bg-[#1e0f33] px-2.5 py-1.5 text-xs font-bold text-[#39ff14]"
           >
             {soundEnabled ? '🔊' : '🔇'}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            className="joker-btn rounded-lg bg-[#1e0f33] px-2.5 py-1.5 text-xs font-bold text-[#00bfff]"
+          >
+            {isFullscreen ? '🗗' : '⛶'}
           </button>
 
           <button

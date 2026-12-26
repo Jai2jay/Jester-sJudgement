@@ -35,11 +35,14 @@ npm run build
     ├── index.css                     # Custom 3D flip, toxic smoke keyframes, comic outlines & reduced-motion rules
     ├── main.tsx                      # React root mount
     ├── App.tsx                       # Game state machine (select-suit -> playing -> failed -> won) & timer
+    ├── assets/
+    │   ├── card-back.jpg             # Custom Joker card-back emblem artwork
+    │   └── gameplay-music.mp3        # Looping gameplay soundtrack
     ├── types/
     │   └── game.ts                   # Suit, Rank, CardData, GamePhase, and toast types
     ├── utils/
     │   ├── deck.ts                   # 54-card creation, Fisher-Yates shuffle, target checking, mm:ss.t formatter
-    │   └── sound.ts                  # Web Audio API synth (flip, error sting, win jingle; muted by default)
+    │   └── sound.ts                  # Web Audio API eerie circus waltz loop & SFX synth (flip, error, win)
     └── components/
         ├── SmokeBackground.tsx       # GPU-accelerated layered Joker smoke, Ben-Day dots & reactive pulses
         ├── SuitSelect.tsx            # 4 glowing suit card tiles with Joker grin silhouette

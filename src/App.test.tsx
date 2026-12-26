@@ -11,6 +11,12 @@ import {
   SUIT_META,
   TARGET_RANKS,
 } from './utils/deck';
+import {
+  isCircusMusicPlaying,
+  isGameplayMusicPlaying,
+  stopCircusMusic,
+  stopGameplayMusic,
+} from './utils/sound';
 
 function getBoardContainer(): HTMLElement {
   return screen.getByRole('region', { name: /54-card scattered memory table/i });
@@ -139,6 +145,8 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
       return rafCallbacks.length;
     });
     vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -273,5 +281,155 @@ describe("Joker's Wild Memory — Game Flow & Scatter Persistence", () => {
     const jokerIndices = findJokerIndices(portraitButtons);
     fireEvent.click(portraitButtons[jokerIndices[1]]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe("Joker's Wild Memory — Card Back & Music Switching", () => {
+  const originalAudioContext = window.AudioContext;
+
+  afterEach(() => {
+    stopCircusMusic();
+    stopGameplayMusic(true);
+    cleanup();
+    Object.defineProperty(window, 'AudioContext', {
+      writable: true,
+      configurable: true,
+      value: originalAudioContext,
+    });
+    vi.restoreAllMocks();
+  });
+
+  it('plays eerie circus music on Suit Selection, switches to uploaded gameplay music in-game, and renders custom card-back image', () => {
+    const createOsc = vi.fn(() => ({
+      type: 'sine',
+      frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+      detune: { setValueAtTime: vi.fn() },
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      disconnect: vi.fn(),
+    }));
+
+    const createGain = vi.fn(() => ({
+      gain: {
+        value: 0.16,
+        setValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+        cancelScheduledValues: vi.fn(),
+      },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    }));
+
+    const createFilter = vi.fn(() => ({
+      type: 'lowpass',
+      frequency: { setValueAtTime: vi.fn() },
+      Q: { setValueAtTime: vi.fn() },
+      connect: vi.fn(),
+    }));
+
+    class MockAudioContext {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn().mockResolvedValue(undefined);
+      createOscillator = createOsc;
+      createGain = createGain;
+      createBiquadFilter = createFilter;
+    }
+
+    const mockPlay = vi
+      .spyOn(window.HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined);
+    const mockPause = vi
+      .spyOn(window.HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+
+    Object.defineProperty(window, 'AudioContext', {
+      writable: true,
+      configurable: true,
+      value: MockAudioContext,
+    });
+
+    render(<App />);
+
+    // Selection screen -> eerie circus music active, gameplay track off
+    expect(isCircusMusicPlaying()).toBe(true);
+    expect(isGameplayMusicPlaying()).toBe(false);
+    expect(createOsc).toHaveBeenCalled();
+
+    // Mute & unmute on SuitSelect
+    fireEvent.click(
+      screen.getByRole('button', { name: /Mute circus music and sound effects/i }),
+    );
+    expect(isCircusMusicPlaying()).toBe(false);
+    expect(screen.getByText('Muted')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Enable circus music and sound effects/i }),
+    );
+    expect(isCircusMusicPlaying()).toBe(true);
+
+    // Start gameplay -> switches to uploaded gameplay track and stops eerie selection music
+    fireEvent.click(screen.getByRole('button', { name: /Play with Hearts/i }));
+    expect(isCircusMusicPlaying()).toBe(false);
+    expect(isGameplayMusicPlaying()).toBe(true);
+    expect(mockPlay).toHaveBeenCalled();
+
+    // Card backs render the uploaded card-back image
+    const buttons = getGridCardButtons();
+    const cardBackImgEl = buttons[0].querySelector('.card-face img') as HTMLImageElement | null;
+    expect(cardBackImgEl).not.toBeNull();
+    expect(cardBackImgEl?.getAttribute('src')).toBeTruthy();
+
+    // Mute from HUD stops gameplay music
+    fireEvent.click(
+      screen.getByRole('button', { name: /Mute circus music and sound effects/i }),
+    );
+    expect(isGameplayMusicPlaying()).toBe(false);
+    expect(mockPause).toHaveBeenCalled();
+  });
+
+  it('requests browser fullscreen when starting a game and toggles via fullscreen buttons', () => {
+    let fsElement: Element | null = null;
+    const requestFs = vi.fn(() => {
+      fsElement = document.documentElement;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    });
+    const exitFs = vi.fn(() => {
+      fsElement = null;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    });
+
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => fsElement,
+    });
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: requestFs,
+    });
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFs,
+    });
+
+    render(<App />);
+
+    // Selecting a suit triggers fullscreen
+    fireEvent.click(screen.getByRole('button', { name: /Play with Spades/i }));
+    expect(requestFs).toHaveBeenCalledTimes(1);
+
+    // HUD button reflects active fullscreen and exits on click
+    const exitBtn = screen.getByRole('button', { name: /Exit fullscreen/i });
+    fireEvent.click(exitBtn);
+    expect(exitFs).toHaveBeenCalledTimes(1);
+
+    // Can re-enter fullscreen via HUD toggle
+    const enterBtn = screen.getByRole('button', { name: /Enter fullscreen/i });
+    fireEvent.click(enterBtn);
+    expect(requestFs).toHaveBeenCalledTimes(2);
   });
 });

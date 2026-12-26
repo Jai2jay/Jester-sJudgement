@@ -7,28 +7,46 @@ interface SuitSelectProps {
   onSelectSuit: (suit: Suit) => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
 }
 
 export const SuitSelect: React.FC<SuitSelectProps> = ({
   onSelectSuit,
   soundEnabled,
   onToggleSound,
+  isFullscreen,
+  onToggleFullscreen,
 }) => {
   return (
     <section
       aria-label="Suit selection"
       className="relative z-10 flex min-h-dvh w-full flex-col items-center justify-center px-4 py-6"
     >
-      {/* Top-right sound toggle */}
-      <div className="absolute right-4 top-4">
+      {/* Top-right audio & fullscreen controls */}
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onToggleFullscreen}
+          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          className="joker-btn flex items-center gap-1.5 rounded-full bg-[#1e0f33] px-3 py-1.5 text-xs font-semibold tracking-wider text-[#00bfff] uppercase"
+        >
+          <span>{isFullscreen ? '🗗' : '⛶'}</span>
+          <span>{isFullscreen ? 'Exit Full' : 'Fullscreen'}</span>
+        </button>
+
         <button
           type="button"
           onClick={onToggleSound}
-          aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+          aria-label={
+            soundEnabled
+              ? 'Mute circus music and sound effects'
+              : 'Enable circus music and sound effects'
+          }
           className="joker-btn flex items-center gap-1.5 rounded-full bg-[#1e0f33] px-3 py-1.5 text-xs font-semibold tracking-wider text-[#39ff14] uppercase"
         >
           <span>{soundEnabled ? '🔊' : '🔇'}</span>
-          <span>{soundEnabled ? 'SFX On' : 'SFX Off'}</span>
+          <span>{soundEnabled ? 'Music On' : 'Muted'}</span>
         </button>
       </div>
 
