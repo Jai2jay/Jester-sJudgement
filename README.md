@@ -1,6 +1,6 @@
 # Joker's Wild Memory
 
-A 54-card suit memorization game themed around Gotham's Clown Prince of Crime, built with **React + Vite + TypeScript + Tailwind CSS + Framer Motion**. All card illustrations, Joker jester art, harlequin card backs, toxic smoke layers, and Web Audio sound effects are self-contained with zero external image or audio assets.
+A 54-card suit memorization game themed around Gotham's Clown Prince of Crime, built with **React + Vite + TypeScript + Tailwind CSS + Framer Motion**. build for ENVI9 (tech fest) DEPARTMENT OF COMPUTER SCIENCE, ST. JOSEPH'S COLLEGE DEVAGIRI
 
 ## Getting Started
 
