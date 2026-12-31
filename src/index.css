@@ -37,12 +37,10 @@
 
 /* Subtle film grain */
 .film-grain {
-  background-image: repeating-radial-gradient(
-    circle at 17% 32%,
-    rgba(255, 255, 255, 0.025) 0,
-    rgba(0, 0, 0, 0.025) 1px,
-    transparent 2px
-  );
+  background-image: repeating-radial-gradient(circle at 17% 32%,
+      rgba(255, 255, 255, 0.025) 0,
+      rgba(0, 0, 0, 0.025) 1px,
+      transparent 2px);
   background-size: 6px 6px;
 }
 
@@ -95,45 +93,60 @@
 
 /* Smoke drift animations (GPU transform/opacity only) */
 @keyframes smoke-drift-1 {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(-6%, -4%, 0) scale(1) rotate(0deg);
   }
+
   50% {
     transform: translate3d(8%, 6%, 0) scale(1.12) rotate(12deg);
   }
 }
 
 @keyframes smoke-drift-2 {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(7%, -5%, 0) scale(1.05) rotate(0deg);
   }
+
   50% {
     transform: translate3d(-9%, 8%, 0) scale(0.95) rotate(-14deg);
   }
 }
 
 @keyframes smoke-drift-3 {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(-4%, 6%, 0) scale(0.98) rotate(5deg);
   }
+
   50% {
     transform: translate3d(6%, -7%, 0) scale(1.14) rotate(-8deg);
   }
 }
 
 @keyframes smoke-drift-4 {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(5%, 5%, 0) scale(1.08) rotate(-6deg);
   }
+
   50% {
     transform: translate3d(-7%, -6%, 0) scale(0.96) rotate(10deg);
   }
 }
 
 @keyframes ghost-float {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(0, 0, 0) rotate(-6deg);
   }
+
   50% {
     transform: translate3d(12px, -18px, 0) rotate(6deg);
   }
@@ -142,41 +155,52 @@
 .animate-smoke-1 {
   animation: smoke-drift-1 22s ease-in-out infinite;
 }
+
 .animate-smoke-2 {
   animation: smoke-drift-2 27s ease-in-out infinite;
 }
+
 .animate-smoke-3 {
   animation: smoke-drift-3 24s ease-in-out infinite;
 }
+
 .animate-smoke-4 {
   animation: smoke-drift-4 30s ease-in-out infinite;
 }
+
 .animate-ghost-float {
   animation: ghost-float 16s ease-in-out infinite;
 }
 
 /* Wrong card red shake + glitch */
 @keyframes card-wrong-shake {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(0, 0, 0) rotate(0deg);
     filter: none;
   }
+
   15% {
     transform: translate3d(-7px, -2px, 0) rotate(-3deg);
     filter: drop-shadow(3px 0 0 #dc143c) drop-shadow(-3px 0 0 #00bfff);
   }
+
   30% {
     transform: translate3d(7px, 2px, 0) rotate(3deg);
     filter: drop-shadow(-4px 0 0 #dc143c) drop-shadow(4px 0 0 #39ff14);
   }
+
   45% {
     transform: translate3d(-6px, 1px, 0) rotate(-2deg);
     filter: drop-shadow(2px 0 0 #dc143c);
   }
+
   60% {
     transform: translate3d(5px, -2px, 0) rotate(2deg);
     filter: drop-shadow(-2px 0 0 #00bfff);
   }
+
   75% {
     transform: translate3d(-3px, 1px, 0) rotate(-1deg);
   }
@@ -191,9 +215,11 @@
   0% {
     box-shadow: 0 0 0 0 rgba(57, 255, 20, 0.85), 0 0 18px rgba(57, 255, 20, 0.65);
   }
+
   50% {
     box-shadow: 0 0 24px 6px rgba(57, 255, 20, 0.7), 0 0 36px rgba(124, 252, 0, 0.55);
   }
+
   100% {
     box-shadow: 0 0 10px 1px rgba(57, 255, 20, 0.35);
   }
@@ -205,9 +231,12 @@
 
 /* Admin target pulsing gold/green outline */
 @keyframes admin-target-pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 0 2px #f5d76e, 0 0 14px rgba(57, 255, 20, 0.75);
   }
+
   50% {
     box-shadow: 0 0 0 3px #39ff14, 0 0 24px rgba(245, 215, 110, 0.95);
   }
@@ -219,15 +248,20 @@
 
 /* Subtle shake for ignored wrong clicks in admin mode */
 @keyframes card-subtle-shake {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(0, 0, 0);
   }
+
   25% {
     transform: translate3d(-4px, 0, 0) rotate(-1.5deg);
   }
+
   50% {
     transform: translate3d(4px, 0, 0) rotate(1.5deg);
   }
+
   75% {
     transform: translate3d(-2px, 0, 0);
   }
@@ -239,14 +273,18 @@
 
 /* Burning confetti card flame flicker */
 @keyframes flame-flicker {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate3d(0, 0, 0) scaleY(1) scaleX(1);
     opacity: 0.92;
   }
+
   33% {
     transform: translate3d(-1px, -2px, 0) scaleY(1.18) scaleX(0.92);
     opacity: 1;
   }
+
   66% {
     transform: translate3d(1px, -1px, 0) scaleY(0.88) scaleX(1.08);
     opacity: 0.85;
@@ -299,6 +337,7 @@
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
+
   .animate-smoke-1,
   .animate-smoke-2,
   .animate-smoke-3,
